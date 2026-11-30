@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drawlist — Desktop Store</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    font-family:"Segoe UI", Tahoma, Verdana, sans-serif;
+    background:#3a7bd5 url('wallpaper.webp') center/cover no-repeat fixed;
+    color:#16324f; user-select:none;
+  }
+  /* ---------- Desktop icons ---------- */
+  #icons { position:absolute; top:14px; left:14px; display:flex; flex-direction:column; gap:18px; z-index:1; }
+  .icon { width:86px; text-align:center; cursor:pointer; color:#fff; }
+  .icon img {
+    width:54px; height:54px; object-fit:contain; display:block; margin:0 auto 4px;
+    filter:drop-shadow(0 4px 6px rgba(0,30,70,.45));
+  }
+  .icon span { font-size:12px; font-weight:600; text-shadow:0 1px 3px rgba(0,30,60,.8); }
+  .icon:active img { filter:brightness(1.2) drop-shadow(0 4px 6px rgba(0,30,70,.45)); }
+  .ticon { width:19px; height:19px; object-fit:contain; vertical-align:-4px; }
+  .sitem img { width:24px; height:24px; object-fit:contain; }
+  /* ---------- Windows ---------- */
+  .window {
+    position:absolute; min-width:300px; max-width:96vw; border-radius:10px 10px 8px 8px;
+    background:rgba(235,247,255,.82);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 18px 50px rgba(0,30,70,.45), inset 0 1px 0 #fff;
+    backdrop-filter:blur(14px) saturate(1.4);
+    display:flex; flex-direction:column; overflow:hidden; z-index:10;
+  }
+  .window.hidden { display:none; }
+  .titlebar {
+    height:38px; flex:0 0 38px; display:flex; align-items:center; gap:8px; padding:0 6px 0 12px;
+    background:linear-gradient(180deg, rgba(140,210,250,.85), rgba(60,150,220,.75) 45%, rgba(30,110,190,.8));
+    color:#fff; cursor:move; touch-action:none;
+  }
+  .titlebar .t { font-size:13.5px; font-weight:600; text-shadow:0 1px 2px rgba(0,40,90,.6); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tbtns { display:flex; gap:4px; }
+  .tbtn {
+    width:30px; height:21px; border-radius:4px; border:1px solid rgba(255,255,255,.75); cursor:pointer;
+    background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.08));
+    color:#fff; font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .tbtn:hover { filter:brightness(1.25); }
+  .tbtn.close { width:44px; background:linear-gradient(180deg, #f6a294, #d84f38 45%, #c23a24); }
+  .winbody { padding:14px; overflow-y:auto; font-size:14px; line-height:1.45; }
+  /* ---------- Shop grid ---------- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .card {
+    background:rgba(255,255,255,.75); border:1px solid #bfe0f2; border-radius:8px; padding:8px;
+    cursor:pointer; box-shadow:0 2px 8px rgba(0,60,110,.12);
+  }
+  .card:hover { border-color:#00aeef; box-shadow:0 4px 14px rgba(0,110,180,.25); }
+  .card img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:6px; display:block; }
+  .card .nm { font-weight:700; margin-top:7px; font-size:13.5px; }
+  .card .pr { color:#0a7ab8; font-weight:700; font-size:13px; }
+  /* ---------- Product ---------- */
+  .pwrap { display:flex; gap:16px; flex-wrap:wrap; }
+  .pwrap .left { flex:1 1 240px; min-width:230px; }
+  .pwrap .right { flex:1 1 230px; min-width:220px; }
+  .mainimg { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; border:1px solid #bfe0f2; }
+  .thumbs { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .thumbs img { width:46px; height:58px; object-fit:cover; border-radius:5px; cursor:pointer; border:2px solid transparent; }
+  .thumbs img.sel { border-color:#00aeef; }
+  .price { font-size:22px; font-weight:800; color:#0a7ab8; margin:4px 0 8px; }
+  .lbl { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#4a6b84; margin:12px 0 6px; }
+  .swatches, .sizes { display:flex; gap:7px; flex-wrap:wrap; }
+  .sw { width:30px; height:30px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #9db8c9; cursor:pointer; }
+  .sw.sel { box-shadow:0 0 0 2.5px #00aeef; }
+  .size { min-width:40px; padding:6px 9px; border-radius:6px; border:1px solid #9db8c9; background:#fff; cursor:pointer; font-weight:600; font-size:13px; }
+  .size.sel { background:#00aeef; color:#fff; border-color:#00aeef; }
+  .desc { margin-top:12px; font-size:13.5px; }
+  .desc p { margin-bottom:8px; }
+  .bigbtn {
+    margin-top:16px; width:100%; padding:12px; border:none; border-radius:8px; cursor:pointer;
+    font-size:15px; font-weight:800; color:#fff; letter-spacing:.02em;
+    background:linear-gradient(180deg, #5fd35f, #2e9e2e 50%, #1f7d1f);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 4px 12px rgba(20,110,20,.35);
+  }
+  .bigbtn:hover { filter:brightness(1.08); }
+  .bigbtn.blue { background:linear-gradient(180deg, #57c8f5, #1293d8 50%, #0a74b8); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 4px 12px rgba(0,90,150,.35); }
+  .bigbtn:disabled { opacity:.55; cursor:wait; }
+  /* ---------- Cart ---------- */
+  .crow { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #cfe6f2; }
+  .crow img { width:44px; height:56px; object-fit:cover; border-radius:5px; }
+  .crow .inf { flex:1; font-size:13px; }
+  .crow .inf b { display:block; font-size:13.5px; }
+  .total { display:flex; justify-content:space-between; font-weight:800; font-size:16px; padding-top:12px; }
+  .muted { color:#5a768c; font-size:13px; }
+  .linkish { color:#0a7ab8; cursor:pointer; text-decoration:underline; font-size:13px; }
+  /* ---------- Taskbar ---------- */
+  #taskbar {
+    position:absolute; left:0; right:0; bottom:0; height:46px; z-index:1000;
+    display:flex; align-items:center; gap:8px; padding:0 10px 0 6px;
+    background:linear-gradient(180deg, rgba(120,190,240,.55), rgba(20,90,160,.65) 50%, rgba(10,60,120,.75));
+    border-top:1px solid rgba(255,255,255,.65); backdrop-filter:blur(12px) saturate(1.5);
+    box-shadow:0 -2px 18px rgba(0,30,70,.35);
+  }
+  #orb { width:44px; height:44px; cursor:pointer; flex:0 0 44px; margin-left:-2px;
+    filter:drop-shadow(0 2px 5px rgba(0,30,70,.55)); }
+  #orb:hover { filter:brightness(1.18) drop-shadow(0 2px 5px rgba(0,30,70,.55)); }
+  .task { height:34px; padding:0 12px; border-radius:6px; border:1px solid rgba(255,255,255,.5); cursor:pointer;
+    background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.08)); color:#fff; font-size:13px; font-weight:600;
+    display:flex; align-items:center; gap:6px; text-shadow:0 1px 2px rgba(0,40,90,.6); max-width:180px; white-space:nowrap; overflow:hidden; }
+  .task.active { background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.2)); }
+  #cartbadge { background:#e33; border-radius:9px; padding:0 6px; font-size:11px; line-height:17px; }
+  #clock { margin-left:auto; color:#fff; text-align:right; font-size:12.5px; font-weight:600; text-shadow:0 1px 2px rgba(0,40,90,.7); line-height:1.25; }
+  /* ---------- Start menu ---------- */
+  #startmenu {
+    position:absolute; left:6px; bottom:52px; width:300px; max-width:92vw; z-index:999; border-radius:10px; overflow:hidden;
+    background:rgba(225,244,255,.88); border:1px solid rgba(255,255,255,.9); backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:0 14px 44px rgba(0,30,70,.5);
+  }
+  #startmenu.hidden { display:none; }
+  #startmenu .hd { padding:12px 14px; background:linear-gradient(180deg, rgba(90,180,240,.8), rgba(25,110,195,.85)); color:#fff; }
+  #startmenu .hd b { font-size:16px; text-shadow:0 1px 2px rgba(0,40,90,.6); }
+  #startmenu .hd div { font-size:12px; opacity:.92; }
+  .sitem { padding:10px 14px; cursor:pointer; font-size:14px; font-weight:600; display:flex; gap:10px; align-items:center; }
+  .sitem:hover { background:rgba(0,174,239,.18); }
+  .toast {
+    position:absolute; right:12px; bottom:58px; z-index:1200; background:rgba(240,250,255,.95); border:1px solid #9fd3ee;
+    border-radius:8px; padding:10px 14px; font-size:13.5px; font-weight:600; box-shadow:0 8px 24px rgba(0,40,90,.35);
+    display:none; max-width:82vw;
+  }
+  @media (max-width:640px){ .window{ min-width:0; width:94vw !important; left:3vw !important; } }
+</style>
+</head>
+<body>
+<div id="icons">
+  <div class="icon" data-open="shop"><img src="icons/folder.png" alt=""><span>Shop</span></div>
+  <div class="icon" data-open="collection"><img src="icons/ie.png" alt=""><span>Frutiger Aero</span></div>
+  <div class="icon" data-open="cart"><img src="icons/cart.png" alt=""><span>Cart</span></div>
+  <div class="icon" data-open="about"><img src="icons/computer.png" alt=""><span>About</span></div>
+  <div class="icon" data-open="recycle"><img src="icons/recycle.png" alt=""><span>Recycle Bin</span></div>
+</div>
+
+<div class="window hidden" id="win-shop" style="width:620px; left:110px; top:26px;">
+  <div class="titlebar"><span class="t"><img class="ticon" src="icons/folder.png" alt=""> Shop — Drawlist</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody"><div id="shopgrid" class="grid"><p class="muted">Loading products…</p></div></div>
+</div>
+
+<div class="window hidden" id="win-product" style="width:680px; left:150px; top:52px;">
+  <div class="titlebar"><span class="t" id="prod-title">Product</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody" id="prod-body"><p class="muted">Pick a product from the Shop window.</p></div>
+</div>
+
+<div class="window hidden" id="win-cart" style="width:430px; left:200px; top:80px;">
+  <div class="titlebar"><span class="t"><img class="ticon" src="icons/cart.png" alt=""> Your Cart</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody" id="cart-body"><p class="muted">Your cart is empty.</p></div>
+</div>
+
+<div class="window hidden" id="win-collection" style="width:520px; left:170px; top:64px;">
+  <div class="titlebar"><span class="t"><img class="ticon" src="icons/ie.png" alt=""> Frutiger Aero Collection</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody">
+    <p><b>Welcome back to 2007.</b></p>
+    <p style="margin-top:8px">The Frutiger Aero Collection is a love letter to the glossy internet age — aqua shine, bubbles, tropical colour and glass everything. Arched bubble letters, a glossy globe, and aero icons down the sleeves.</p>
+    <p style="margin-top:8px">Open the <span class="linkish" data-open="shop">Shop</span> to grab the Aero Globe Hoodie.</p>
+  </div>
+</div>
+
+<div class="window hidden" id="win-about" style="width:460px; left:230px; top:96px;">
+  <div class="titlebar"><span class="t"><img class="ticon" src="icons/computer.png" alt=""> About Drawlist</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody">
+    <p><b>DRAWLIST</b> — glossy streetwear from the Aero age.</p>
+    <p style="margin-top:8px">Designed by Damian, printed to order and shipped by our print partner. Every piece is made when you order it — no warehouse, no waste.</p>
+    <p style="margin-top:8px" class="muted">Checkout is handled securely by Fourthwall. Questions about an order? Reply to your confirmation email any time.</p>
+  </div>
+</div>
+
+<div class="window hidden" id="win-recycle" style="width:400px; left:280px; top:120px;">
+  <div class="titlebar"><span class="t"><img class="ticon" src="icons/recycle.png" alt=""> Recycle Bin</span><div class="tbtns"><button class="tbtn min">–</button><button class="tbtn close">✕</button></div></div>
+  <div class="winbody">
+    <p><b>The Recycle Bin is empty.</b></p>
+    <p style="margin-top:8px">Nothing to throw away here — everything in this store is printed to order, so there's no wasted stock. Go grab a hoodie instead.</p>
+    <p style="margin-top:8px"><span class="linkish" data-open="shop">Open the Shop →</span></p>
+  </div>
+</div>
+
+<div id="startmenu" class="hidden">
+  <div class="hd"><b>DRAWLIST</b><div>Glossy streetwear from the Aero age</div></div>
+  <div class="sitem" data-open="shop"><img src="icons/folder.png" alt=""> Shop</div>
+  <div class="sitem" data-open="collection"><img src="icons/ie.png" alt=""> Frutiger Aero Collection</div>
+  <div class="sitem" data-open="cart"><img src="icons/cart.png" alt=""> Your Cart</div>
+  <div class="sitem" data-open="about"><img src="icons/computer.png" alt=""> About Drawlist</div>
+  <div class="sitem" data-open="recycle"><img src="icons/recycle.png" alt=""> Recycle Bin</div>
+</div>
+
+<div id="taskbar">
+  <img id="orb" src="icons/orb.png" alt="Start" title="Start">
+  <div id="tasks"></div>
+  <div id="clock"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const TOKEN = "ptkn_2b001391-16da-4d46-8247-d0bd7a4eb94e";
+const API = "https://storefront-api.fourthwall.com/v1";
+const SHOP = "https://drawlist-shop.fourthwall.com";
+const CUR = "CAD";
+const money = v => "$" + Number(v).toFixed(2) + " " + CUR;
+let PRODUCTS = [];
+let cartId = localStorage.getItem("dl_cart_id") || null;
+let cartCount = 0;
+
+/* ---------- window management ---------- */
+let zTop = 20;
+const wins = {};
+document.querySelectorAll(".window").forEach(w => { wins[w.id.replace("win-","")] = w; });
+const tasksEl = document.getElementById("tasks");
+function taskBtn(key, label){
+  let b = tasksEl.querySelector('[data-task="'+key+'"]');
+  if(!b){
+    b = document.createElement("button"); b.className = "task"; b.dataset.task = key;
+    b.innerHTML = label + (key==="cart" ? ' <span id="cartbadge" style="display:none"></span>' : "");
+    b.onclick = () => { wins[key].classList.contains("hidden") ? openWin(key) : wins[key].classList.add("hidden"), syncTasks(); };
+    tasksEl.appendChild(b);
+  }
+  return b;
+}
+function syncTasks(){
+  Object.keys(wins).forEach(k => {
+    const w = wins[k];
+    const has = !w.classList.contains("hidden");
+    const b = tasksEl.querySelector('[data-task="'+k+'"]');
+    if(has && !b) taskBtn(k, w.querySelector(".t").textContent);
+    if(!has && b) b.remove();
+    if(has && b) b.classList.toggle("active", +w.style.zIndex >= zTop - 1);
+  });
+  const badge = document.getElementById("cartbadge");
+  if(badge){ badge.style.display = cartCount ? "inline-block" : "none"; badge.textContent = cartCount; }
+}
+function openWin(key){
+  const w = wins[key]; if(!w) return;
+  w.classList.remove("hidden"); w.style.zIndex = ++zTop;
+  document.getElementById("startmenu").classList.add("hidden");
+  syncTasks();
+  if(key === "cart") renderCart();
+}
+function closeWin(key){ wins[key].classList.add("hidden"); syncTasks(); }
+Object.keys(wins).forEach(k => {
+  const w = wins[k];
+  w.addEventListener("pointerdown", () => { w.style.zIndex = ++zTop; syncTasks(); });
+  w.querySelector(".close").onclick = e => { e.stopPropagation(); closeWin(k); };
+  w.querySelector(".min").onclick = e => { e.stopPropagation(); w.classList.add("hidden"); syncTasks(); };
+  /* drag */
+  const bar = w.querySelector(".titlebar");
+  bar.addEventListener("pointerdown", e => {
+    if(e.target.closest(".tbtn")) return;
+    const r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    bar.setPointerCapture(e.pointerId);
+    const mv = ev => {
+      w.style.left = Math.min(Math.max(ev.clientX - dx, -r.width + 90), innerWidth - 70) + "px";
+      w.style.top = Math.min(Math.max(ev.clientY - dy, 0), innerHeight - 90) + "px";
+    };
+    bar.addEventListener("pointermove", mv);
+    bar.addEventListener("pointerup", () => bar.removeEventListener("pointermove", mv), { once:true });
+  });
+});
+document.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", () => openWin(el.dataset.open)));
+document.getElementById("orb").onclick = e => { e.stopPropagation(); document.getElementById("startmenu").classList.toggle("hidden"); };
+document.addEventListener("click", e => { if(!e.target.closest("#startmenu") && !e.target.closest("#orb")) document.getElementById("startmenu").classList.add("hidden"); });
+
+/* ---------- clock ---------- */
+function tick(){
+  const d = new Date();
+  document.getElementById("clock").innerHTML =
+    d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) + "<br>" +
+    d.toLocaleDateString([], {month:"short", day:"numeric", year:"numeric"});
+}
+tick(); setInterval(tick, 10000);
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3200);
+}
+
+/* ---------- storefront API ---------- */
+async function api(path, opts){
+  const r = await fetch(API + path + (path.includes("?") ? "&" : "?") + "storefront_token=" + TOKEN + "&currency=" + CUR, opts);
+  if(!r.ok) throw new Error("API " + r.status);
+  return r.json();
+}
+async function loadProducts(){
+  try {
+    const d = await api("/collections/all/products");
+    PRODUCTS = (d.results || []).filter(p => p.access !== "PRIVATE");
+    const g = document.getElementById("shopgrid");
+    if(!PRODUCTS.length){ g.innerHTML = '<p class="muted">No products yet — check back soon.</p>'; return; }
+    g.innerHTML = "";
+    PRODUCTS.forEach(p => {
+      const price = p.variants && p.variants[0] ? p.variants[0].unitPrice.value : 0;
+      const img = (p.images && p.images[0]) ? p.images[0].url : "";
+      const c = document.createElement("div"); c.className = "card";
+      c.innerHTML = '<img src="'+img+'" alt=""><div class="nm"></div><div class="pr">'+money(price)+'</div>';
+      c.querySelector(".nm").textContent = p.name;
+      c.onclick = () => openProduct(p);
+      g.appendChild(c);
+    });
+  } catch(e){
+    document.getElementById("shopgrid").innerHTML = '<p class="muted">Couldn\'t load products right now. You can still shop at <a href="'+SHOP+'" target="_blank" rel="noopener">drawlist-shop.fourthwall.com</a>.</p>';
+  }
+}
+
+/* ---------- product window ---------- */
+let cur = null; // {p, color, size}
+function openProduct(p){
+  const colors = [], sizes = [];
+  p.variants.forEach(v => {
+    const cn = v.attributes.color.name, sn = v.attributes.size.name;
+    if(!colors.find(c => c.name === cn)) colors.push({ name: cn, swatch: v.attributes.color.swatch });
+    if(!sizes.includes(sn)) sizes.push(sn);
+  });
+  cur = { p, color: colors[0].name, size: sizes.includes("M") ? "M" : sizes[0] };
+  document.getElementById("prod-title").textContent = p.name;
+  const body = document.getElementById("prod-body");
+  body.innerHTML =
+    '<div class="pwrap"><div class="left"><img class="mainimg" id="p-main" src="" alt=""><div class="thumbs" id="p-thumbs"></div></div>' +
+    '<div class="right"><h2 id="p-name"></h2><div class="price" id="p-price"></div>' +
+    '<div class="lbl">Colour — <span id="p-colorname"></span></div><div class="swatches" id="p-swatches"></div>' +
+    '<div class="lbl">Size</div><div class="sizes" id="p-sizes"></div>' +
+    '<button class="bigbtn" id="p-add">Add to Cart</button>' +
+    '<div class="desc" id="p-desc"></div></div></div>';
+  body.querySelector("#p-name").textContent = p.name;
+  body.querySelector("#p-desc").innerHTML = p.description || "";
+  const sw = body.querySelector("#p-swatches");
+  colors.forEach(c => {
+    const s = document.createElement("div"); s.className = "sw"; s.title = c.name; s.style.background = c.swatch || "#ccc";
+    s.onclick = () => { cur.color = c.name; refreshProduct(); };
+    sw.appendChild(s);
+  });
+  const sz = body.querySelector("#p-sizes");
+  sizes.forEach(s => {
+    const b = document.createElement("button"); b.className = "size"; b.textContent = s;
+    b.onclick = () => { cur.size = s; refreshProduct(); };
+    sz.appendChild(b);
+  });
+  body.querySelector("#p-add").onclick = addToCart;
+  refreshProduct();
+  openWin("product");
+}
+function curVariant(){
+  return cur.p.variants.find(v => v.attributes.color.name === cur.color && v.attributes.size.name === cur.size);
+}
+function refreshProduct(){
+  const v = curVariant(); if(!v) return;
+  const body = document.getElementById("prod-body");
+  body.querySelector("#p-price").textContent = money(v.unitPrice.value);
+  body.querySelector("#p-colorname").textContent = cur.color;
+  body.querySelectorAll(".sw").forEach(s => s.classList.toggle("sel", s.title === cur.color));
+  body.querySelectorAll(".size").forEach(b => b.classList.toggle("sel", b.textContent === cur.size));
+  let imgs = (v.images && v.images.length) ? v.images : cur.p.images;
+  const seen = new Set(); imgs = imgs.filter(i => !seen.has(i.id) && seen.add(i.id)).slice(0, 8);
+  const main = body.querySelector("#p-main"); main.src = imgs[0] ? imgs[0].url : "";
+  const th = body.querySelector("#p-thumbs"); th.innerHTML = "";
+  imgs.forEach((im, i) => {
+    const t = document.createElement("img"); t.src = im.url; if(i === 0) t.className = "sel";
+    t.onclick = () => { main.src = im.url; th.querySelectorAll("img").forEach(x => x.classList.remove("sel")); t.classList.add("sel"); };
+    th.appendChild(t);
+  });
+}
+
+/* ---------- cart ---------- */
+async function addToCart(){
+  const v = curVariant(); if(!v) return;
+  const btn = document.getElementById("p-add");
+  btn.disabled = true; btn.textContent = "Adding…";
+  try {
+    let cart;
+    if(!cartId){
+      cart = await api("/carts", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ items:[{ variantId: v.id, quantity: 1 }] }) });
+      cartId = cart.id; localStorage.setItem("dl_cart_id", cartId);
+    } else {
+      cart = await api("/carts/" + cartId + "/add", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ items:[{ variantId: v.id, quantity: 1 }] }) });
+    }
+    cartCount = cart.items.reduce((a,i) => a + i.quantity, 0);
+    syncTasks(); toast("Added to cart 🛒");
+  } catch(e){ toast("Couldn't add that — try again."); }
+  btn.disabled = false; btn.textContent = "Add to Cart";
+}
+async function renderCart(){
+  const body = document.getElementById("cart-body");
+  if(!cartId){ body.innerHTML = '<p class="muted">Your cart is empty.</p>'; cartCount = 0; syncTasks(); return; }
+  body.innerHTML = '<p class="muted">Loading cart…</p>';
+  try {
+    const cart = await api("/carts/" + cartId);
+    if(!cart.items || !cart.items.length){ body.innerHTML = '<p class="muted">Your cart is empty.</p>'; cartCount = 0; syncTasks(); return; }
+    cartCount = cart.items.reduce((a,i) => a + i.quantity, 0); syncTasks();
+    let total = 0, html = "";
+    cart.items.forEach(i => {
+      const line = i.variant.unitPrice.value * i.quantity; total += line;
+      const img = (i.variant.images && i.variant.images[0]) ? i.variant.images[0].url : "";
+      html += '<div class="crow"><img src="'+img+'" alt=""><div class="inf"><b></b><span class="muted">'+i.variant.attributes.description+' × '+i.quantity+'</span></div><div><b>'+money(line)+'</b></div></div>';
+    });
+    body.innerHTML = html +
+      '<div class="total"><span>Total</span><span>'+money(total)+'</span></div>' +
+      '<p class="muted" style="margin-top:4px">Shipping & taxes calculated at checkout.</p>' +
+      '<button class="bigbtn blue" id="c-checkout">Checkout</button>' +
+      '<p style="margin-top:10px"><span class="linkish" id="c-clear">Empty cart</span></p>';
+    body.querySelectorAll(".crow .inf b").forEach((b, idx) => b.textContent = cart.items[idx].variant.product.name);
+    body.querySelector("#c-checkout").onclick = () => { location.href = SHOP + "/checkout/?cartCurrency=" + CUR + "&cartId=" + cartId; };
+    body.querySelector("#c-clear").onclick = () => { cartId = null; cartCount = 0; localStorage.removeItem("dl_cart_id"); syncTasks(); renderCart(); };
+  } catch(e){
+    cartId = null; localStorage.removeItem("dl_cart_id");
+    body.innerHTML = '<p class="muted">Your cart is empty.</p>'; cartCount = 0; syncTasks();
+  }
+}
+
+/* ---------- boot ---------- */
+loadProducts();
+openWin("shop");
+if(cartId){ api("/carts/" + cartId).then(c => { cartCount = (c.items||[]).reduce((a,i) => a + i.quantity, 0); syncTasks(); }).catch(() => { cartId = null; localStorage.removeItem("dl_cart_id"); }); }
+</script>
+</body>
+</html>
